@@ -6,7 +6,7 @@ Preview one email with `office_mail_preview({to: "person@example.com", subject: 
 
 [Back to README](../README.en.md) · [中文指南](GUIDE.zh-CN.md)
 
-This guide covers installer options, optional mailbox access, all 22 tools, configuration, storage, and troubleshooting. For a first run, you only need the “Install and Verify” section.
+This guide covers installer options, optional mailbox access, all 23 tools, configuration, storage, and troubleshooting. For a first run, you only need the “Install and Verify” section.
 
 ## Install and Verify
 
@@ -21,13 +21,7 @@ This guide covers installer options, optional mailbox access, all 22 tools, conf
 Postbird declares `dsh.bundle.patch` in `package.json`, so it installs through the DSH plugin command:
 
 ```bash
-dsh plugin --profile web add dsh-postbird
-```
-
-Until the package is published on npm, install from the repository:
-
-```bash
-dsh plugin --profile web add github:Xplore-LAB/postbird
+dsh plugin --profile web add https://github.com/Xplore-LAB/postbird/releases/download/v2.0.0/dsh-postbird-2.0.0.tgz
 ```
 
 DSH appends `dsh-postbird` to `dsh.profile.bundles`. After restarting, confirm the layer with `dsh --profile web --dump-config` (look for `# == dsh-postbird`).
@@ -147,7 +141,7 @@ Summarize employees.csv by department and create an Excel workbook.
 Create one Word notice per row and a five-slide management presentation.
 ```
 
-## All 22 Tools
+## All 23 Tools
 
 The AI selects and combines these tools automatically. Their names document the available capability surface.
 
@@ -168,6 +162,7 @@ The AI selects and combines these tools automatically. Their names document the 
 | `office_archive_search` | Search by sender, subject, date, attachment, and category | Local index only |
 | `office_archive_export` | Export original `.eml` files and `index.csv` | Read-only retrieval and message cap |
 | `office_archive_attach` | Collect attachments from matched mail | Deduplicated names, extension filter, size cap |
+| `office_invoice_collect` | Check IMAP or archive invoices and trip itineraries | Amount evidence, identifier matching, Excel template |
 | `office_stats_overview` | Summarize trends, contacts, and categories | Local index only |
 | `office_stats_track` | Build a job application ledger | Forward-only automatic progress with manual correction |
 | `office_inbox_clean` | Find high-volume subscriptions and unsubscribe links | Advice only, no delete or unsubscribe action |
@@ -285,3 +280,9 @@ npm test
 ```
 
 The suite covers tool registration, office file generation, template replacement, mail preview and delivery guardrails, inbox triage, archives, analytics, job tracking, cleanup advice, installer idempotency, and dry-run behavior.
+
+## Invoice workflow
+
+Configure `imapUser` and provide the mail provider's authorization code to the Harness process through `DSH_IMAP_PASS`. Ask Harness to run `office_invoice_collect` in `check` mode to verify read-only mailbox access. In `mail` mode, specify an inclusive start date, exclusive end date, sender or subject keywords, and an output folder. Use `local` for existing receipt files, or `template` to generate an empty Excel ledger.
+
+The workflow downloads PDF, OFD, and XML attachments. It locates explicit payable totals on positioned PDF text rows and reconciles separate net and tax fields when available. Ambiguous totals, link-only emails, and unsupported layouts appear in the ledger for review. It associates itineraries using exact invoice, order, or ticket identifiers and sums supported CNY invoice totals once. The default filename uses date, document type, invoice number, and amount, with a content fingerprint appended. Override the stem using `{date}`, `{type}`, `{number}`, `{amount}`, or `{original}`.

@@ -11,9 +11,9 @@
 [![五分钟开始](https://img.shields.io/badge/五分钟开始-安装指南-9f86ff?style=for-the-badge)](#five-minute-start)
 
 [![GitHub stars](https://img.shields.io/github/stars/Xplore-LAB/postbird?style=flat&label=stars&color=gold)](https://github.com/Xplore-LAB/postbird/stargazers)
-[![release](https://img.shields.io/badge/release-v1.8.0-1683c4)](https://github.com/Xplore-LAB/postbird/releases)
+[![release](https://img.shields.io/badge/release-v2.0.0-1683c4)](https://github.com/Xplore-LAB/postbird/releases)
 [![tests](https://img.shields.io/badge/checks-npm%20test-32b643)](tests/)
-[![tools](https://img.shields.io/badge/tools-22-7e35d5)](#all-tools)
+[![tools](https://img.shields.io/badge/tools-23-7e35d5)](#all-tools)
 [![license](https://img.shields.io/badge/license-MIT-1683c4)](LICENSE)
 [![local first](https://img.shields.io/badge/data-local--first-1683c4)](#安全可控)
 [![node](https://img.shields.io/badge/node-%3E%3D%2020-32b643)](package.json)
@@ -33,6 +33,8 @@
 > **你只需说：** “帮我开始今天的工作。”
 >
 > **Postbird 会交付：** 今日简报、行动雷达、带依据的线程摘要、回复草稿、材料台账，以及 `.eml`、`.csv`、`.xlsx`、`.docx`、`.pptx` 等真实文件。
+
+发票和行程单可从邮箱筛选、批量下载并生成 Excel 台账。使用方法见[发票整理](docs/GUIDE.zh-CN.md#发票整理)。
 
 打开 [Postbird Live Demo](https://xplore-lab.github.io/postbird/demo/)，无需安装和登录，选择一种校园身份即可模拟完整工作流。
 
@@ -59,7 +61,7 @@
 | 判断依据 | 模型总结 | 原始邮件内容 | 关键词 / 正则 | **规则证据 + 附件页 / 段 / 行级引用** |
 | 发信动作 | 自动或一键确认 | 普通工具 `send_email` | 自动 | **`previewId` + `confirm:true` + TTL；默认草稿模式物理上不能发** |
 | 收件副作用 | 会标已读、归档、退订 | 取决于 OAuth scope | 视流程而定 | **严格 `BODY.PEEK` 只读，不提供删除 / 移动工具** |
-| 用法与能力同版本 | 无关 | 无 | 无关 | **4 个中文技能经 `registerProvider()` 与 22 个工具一起发布** |
+| 用法与能力同版本 | 无关 | 无 | 无关 | **4 个中文技能经 `registerProvider()` 与 23 个工具一起发布** |
 | 数据边界 | 云端 / API | 本地进程 | 云端 | **索引只存元数据与短摘要，正文按需读取且不落盘** |
 
 **四个刻意做出的取舍**：
@@ -141,7 +143,7 @@ Postbird 将邮件理解、行动管理和 Office 交付放进同一个对话入
 
 <a id="all-tools"></a>
 
-## 🧰 22 个工具协同工作
+## 🧰 23 个工具协同工作
 
 你可以一直使用自然语言。以下工具由 Postbird 按任务自动组合。
 
@@ -149,7 +151,7 @@ Postbird 将邮件理解、行动管理和 Office 交付放进同一个对话入
 | --- | --- |
 | 收件与行动 | `office_inbox_fetch`、`office_inbox_triage`、`office_daily_brief`、`office_action_radar`、`office_thread_summary`、`office_action_extract` |
 | 回复与发送 | `office_context_reply`、`office_reply_draft`、`office_mail_preview`、`office_mail_send` |
-| 材料与附件 | `office_collection_track`、`office_attachment_ask`、`office_archive_search`、`office_archive_export`、`office_archive_attach` |
+| 材料与附件 | `office_collection_track`、`office_attachment_ask`、`office_archive_search`、`office_archive_export`、`office_archive_attach`、`office_invoice_collect` |
 | 洞察与整理 | `office_stats_overview`、`office_stats_track`、`office_inbox_clean` |
 | Office 交付 | `office_sheet`、`office_docgen`、`office_pptx`、`office_template` |
 
@@ -159,7 +161,7 @@ Postbird 将邮件理解、行动管理和 Office 交付放进同一个对话入
 
 | 运行契约 | 值 |
 | --- | --- |
-| 包名 / 版本 | `dsh-postbird` v1.8.0 |
+| 包名 / 版本 | `dsh-postbird` v2.0.0 |
 | 运行时 | Node.js ≥ 20（ESM） |
 | 宿主依赖 | `@deepseek-ai/dsh-tools >=0.1.0-rc.6`、`@deepseek-ai/schemastery >=1.0.0` |
 | bundle 声明 | `package.json` → `dsh.bundle.patch` → `cordis.patch.yml` |
@@ -169,13 +171,7 @@ Postbird 将邮件理解、行动管理和 Office 交付放进同一个对话入
 ### 1. 安装
 
 ```bash
-dsh plugin --profile web add dsh-postbird
-```
-
-尚未发布 npm 包时，直接从仓库安装：
-
-```bash
-dsh plugin --profile web add github:Xplore-LAB/postbird
+dsh plugin --profile web add https://github.com/Xplore-LAB/postbird/releases/download/v2.0.0/dsh-postbird-2.0.0.tgz
 ```
 
 DSH 会把包装进 profile，并把 `dsh-postbird` 追加到 `dsh.profile.bundles`。重启 DSH 后，用下面这条确认 bundle 配置层已生效（输出里应出现 `# == dsh-postbird`）：
@@ -247,7 +243,7 @@ npm run setup -- --profile web
 
 普通邮件直接使用 `to`、`subject`、`body`，不需要准备名单表。详细配置、工具参数及本机 DSH 验证方法见[发件适配说明](docs/DSH-MAIL-ADAPTATION.zh-CN.txt)。
 
-装上 Postbird，装的不只是 22 个工具，还有一整套**随插件分发的工作方法**。DSH 的技能目录里会多出 4 个中文技能，模型据此判断什么时候该用哪个工具、该怎么用：
+装上 Postbird，装的不只是 23 个工具，还有一整套**随插件分发的工作方法**。DSH 的技能目录里会多出 4 个中文技能，模型据此判断什么时候该用哪个工具、该怎么用：
 
 | 技能 | 什么时候用 |
 | --- | --- |
@@ -294,7 +290,7 @@ npm run setup -- --profile web
 
 | 命令 | 覆盖 |
 | --- | --- |
-| `npm test` | 4 个套件，含 748 行 e2e（22 个工具、安全边界、技能注册链路） |
+| `npm test` | 4 个套件，含端到端检查（23 个工具、安全边界、技能注册链路） |
 | `npm run test:dsh-mail` | DSH 发件链路专项 |
 | `npm run doctor` | 插件文件与 `cordis.patch.yml` 注册状态 |
 | `npm run demo` | 免邮箱、免登录的静态工作流 |
@@ -311,7 +307,7 @@ npm run setup -- --profile web
 
 | 文档 | 内容 |
 | --- | --- |
-| [中文使用指南](docs/GUIDE.zh-CN.md) | 安装、邮箱接入、22 个工具与排障 |
+| [中文使用指南](docs/GUIDE.zh-CN.md) | 安装、邮箱接入、23 个工具与排障 |
 | [English Guide](docs/GUIDE.en.md) | Complete English setup, tool reference, and troubleshooting |
 | [产品介绍](docs/PRODUCT-INTRO.zh-CN.md) | 产品定位、校园价值与能力边界 |
 | [邮件场景](docs/MAIL-SCENARIOS.zh-CN.md) | 七类校园身份与典型工作流 |

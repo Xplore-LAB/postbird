@@ -11,9 +11,9 @@
 [![Quick Start](https://img.shields.io/badge/Quick%20Start-Five%20Minutes-9f86ff?style=for-the-badge)](#five-minute-start)
 
 [![GitHub stars](https://img.shields.io/github/stars/Xplore-LAB/postbird?style=flat&label=stars&color=gold)](https://github.com/Xplore-LAB/postbird/stargazers)
-[![release](https://img.shields.io/badge/release-v1.8.0-1683c4)](https://github.com/Xplore-LAB/postbird/releases)
+[![release](https://img.shields.io/badge/release-v2.0.0-1683c4)](https://github.com/Xplore-LAB/postbird/releases)
 [![tests](https://img.shields.io/badge/checks-npm%20test-32b643)](tests/)
-[![tools](https://img.shields.io/badge/tools-22-7e35d5)](#22-tools-working-together)
+[![tools](https://img.shields.io/badge/tools-23-7e35d5)](#23-tools-working-together)
 [![license](https://img.shields.io/badge/license-MIT-1683c4)](LICENSE)
 [![local first](https://img.shields.io/badge/data-local--first-1683c4)](#safe-by-default)
 [![node](https://img.shields.io/badge/node-%3E%3D%2020-32b643)](package.json)
@@ -56,7 +56,7 @@ Every conclusion links back to its source. Outbound email always requires a prev
 | Evidence | Model summary | Raw message | **Rule evidence plus page / paragraph / row citations** |
 | Sending | Automatic or one click | A plain `send_email` tool | **`previewId` + `confirm: true` + TTL; draft mode cannot send** |
 | Inbox side effects | Marks read, archives, unsubscribes | Scope dependent | **Strict `BODY.PEEK`; no delete or move tool exists** |
-| Method ships with capability | n/a | n/a | **4 Chinese skills via `registerProvider()` alongside 22 tools** |
+| Method ships with capability | n/a | n/a | **4 Chinese skills via `registerProvider()` alongside 23 tools** |
 
 Four deliberate constraints: it never sends without a confirmation encoded in the tool contract; it never disposes of mail on your behalf; every claim points back to source evidence; and tools ship at the same version as their usage instructions.
 
@@ -120,13 +120,15 @@ Wait for the user's decision
 | Configuration on demand | Demo and local documents work first; mailbox credentials come later |
 | Human review | Low-confidence results are surfaced and every send requires confirmation |
 
-## 22 Tools Working Together
+Collect invoice and itinerary attachments and generate an Excel ledger. See the [invoice workflow](docs/GUIDE.en.md#invoice-workflow).
+
+## 23 Tools Working Together
 
 | Capability | Tools |
 | --- | --- |
 | Inbox and actions | `office_inbox_fetch`, `office_inbox_triage`, `office_daily_brief`, `office_action_radar`, `office_thread_summary`, `office_action_extract` |
 | Replies and sending | `office_context_reply`, `office_reply_draft`, `office_mail_preview`, `office_mail_send` |
-| Materials and attachments | `office_collection_track`, `office_attachment_ask`, `office_archive_search`, `office_archive_export`, `office_archive_attach` |
+| Materials and attachments | `office_collection_track`, `office_attachment_ask`, `office_archive_search`, `office_archive_export`, `office_archive_attach`, `office_invoice_collect` |
 | Insights and organization | `office_stats_overview`, `office_stats_track`, `office_inbox_clean` |
 | Office deliverables | `office_sheet`, `office_docgen`, `office_pptx`, `office_template` |
 
@@ -137,13 +139,7 @@ You can keep using natural language. Postbird composes these tools for each task
 Install as a DSH bundle:
 
 ```bash
-dsh plugin --profile web add dsh-postbird
-```
-
-Until the package is published on npm, install straight from the repository:
-
-```bash
-dsh plugin --profile web add github:Xplore-LAB/postbird
+dsh plugin --profile web add https://github.com/Xplore-LAB/postbird/releases/download/v2.0.0/dsh-postbird-2.0.0.tgz
 ```
 
 DSH adds `dsh-postbird` to `dsh.profile.bundles`. Restart the harness, then confirm the layer is present (`# == dsh-postbird`):
@@ -198,7 +194,7 @@ Then provide the mailbox address in the DeepSeek Harness `tool-office` configura
 
 ## 🧠 Skills Ship With the Plugin
 
-Installing Postbird installs more than the 22 tools: it also installs the
+Installing Postbird installs more than the 23 tools: it also installs the
 **working method** that goes with them. Four Chinese skills appear in DSH's
 skill catalog, telling the model when to reach for which tool and how to use it:
 
@@ -233,7 +229,7 @@ Two-phase send (`previewId` + `confirm: true`), a 60-minute preview TTL, draft-b
 
 | Verify | Command |
 | --- | --- |
-| 4 suites; 748-line e2e covering all 22 tools, security boundaries and the skill provider | `npm test` |
+| 4 suites; end-to-end checks covering all 23 tools, security boundaries and the skill provider | `npm test` |
 | DSH send path | `npm run test:dsh-mail` |
 | Installed files and `cordis.patch.yml` registration | `npm run doctor` |
 | Mailbox-free workflow demo | `npm run demo` |
@@ -253,7 +249,7 @@ Give every existing mailbox and local file collection a trustworthy, controllabl
 | Document | What it covers |
 | --- | --- |
 | [中文使用指南](docs/GUIDE.zh-CN.md) | Chinese setup, tool reference, and troubleshooting |
-| [English Guide](docs/GUIDE.en.md) | Setup, mailbox access, all 22 tools, and troubleshooting |
+| [English Guide](docs/GUIDE.en.md) | Setup, mailbox access, all 23 tools, and troubleshooting |
 | [Product Introduction](docs/PRODUCT-INTRO.zh-CN.md) | Product direction and capability boundaries in Chinese |
 | [Mail Scenarios](docs/MAIL-SCENARIOS.zh-CN.md) | Seven campus roles and workflow examples in Chinese |
 | [Student Work Scenarios](docs/STUDENT-WORK-SCENARIOS.zh-CN.md) | Recruitment, registrations, activity materials, approvals, attendance, reimbursement, annual review, and handover |

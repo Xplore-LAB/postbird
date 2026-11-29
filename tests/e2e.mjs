@@ -53,14 +53,25 @@ await fsp.mkdir(base, { recursive: true });
 process.env.DSH_OFFICE_HOME = path.join(base, "postbird-home");
 
 function simplePdf(text) {
-  const stream = `BT /F1 16 Tf 72 720 Td (${String(text).replace(/[()\\]/g, "\\$&")}) Tj ET`;
+  const rows = Array.isArray(text) ? text : [text];
+  const unicode = /[^\x00-\x7F]/.test(rows.join("")) ? [...new Set(rows.join(""))] : [];
+  const hex = (value, width = 2) => value.toString(16).padStart(width, "0");
+  const cmap = [
+    "begincmap", "1 begincodespacerange", "<00> <FF>", "endcodespacerange",
+    `${unicode.length} beginbfchar`,
+    ...unicode.map((character, index) => `<${hex(index + 33)}> <${hex(character.codePointAt(0), 4)}>`),
+    "endbfchar", "endcmap"
+  ].join("\n");
+  const pdfString = (row) => `<${[...row].map((c) => hex(unicode.length ? unicode.indexOf(c) + 33 : c.codePointAt(0))).join("")}>`;
+  const stream = rows.map((row, i) => `BT /F1 16 Tf 72 ${720 - i * 30} Td ${pdfString(row)} Tj ET`).join("\n");
   const objects = [
     "<< /Type /Catalog /Pages 2 0 R >>",
     "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
     "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 5 0 R >> >> /Contents 4 0 R >>",
     `<< /Length ${Buffer.byteLength(stream)} >>\nstream\n${stream}\nendstream`,
-    "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>"
+    `<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica ${unicode.length ? "/ToUnicode 6 0 R" : ""} >>`
   ];
+  if (unicode.length) objects.push(`<< /Length ${Buffer.byteLength(cmap)} >>\nstream\n${cmap}\nendstream`);
   let body = "%PDF-1.4\n";
   const offsets = [0];
   objects.forEach((object, index) => {
@@ -533,7 +544,7 @@ try {
 ok(missingReplyTarget, "context reply requires an explicit target message");
 
 // ── 25. grounded thread, action, and selected-tone reply tools ─────────
-ok(tools.filter((tool) => tool.name.startsWith("office_")).length === 22, "all 22 model-facing tools are registered");
+ok(tools.filter((tool) => tool.name.startsWith("office_")).length === 23, "all 23 model-facing tools are registered");
 const threadSummary = byName("office_thread_summary");
 const actionExtract = byName("office_action_extract");
 const replyDraft = byName("office_reply_draft");
@@ -750,5 +761,60 @@ ok(
 
 delete process.env.DSH_OFFICE_HOME;
 delete process.env.DSH_IMAP_PASS;
+
+// Reimbursement flow through the tool registration, using positioned fixture PDFs.
+const invoiceTool = byName("office_invoice_collect");
+const invoicePdf = (number, rows) => simplePdf(["Invoice", `InvoiceNo: ${number}`, "InvoiceDate: 2026-11-02", ...rows]);
+await fsp.writeFile(path.join(base, "invoice.pdf"), invoicePdf("12345678", [
+  "OrderNo: ORDER123", "Subtotal: CNY100.00", "TaxAmount: CNY6.00", "GrandTotal: CNY106.00"
+]));
+await fsp.copyFile(path.join(base, "invoice.pdf"), path.join(base, "duplicate.pdf"));
+await fsp.writeFile(path.join(base, "trip.pdf"), simplePdf(["Trip Itinerary", "OrderNo: ORDER123", "GrandTotal: CNY106.00"]));
+await fsp.writeFile(path.join(base, "conflict.pdf"), invoicePdf("12345679", ["AmountPaid: CNY105.00 GrandTotal: CNY106.00"]));
+await fsp.writeFile(path.join(base, "net-only.pdf"), invoicePdf("12345680", ["Subtotal: CNY100.00"]));
+await fsp.writeFile(path.join(base, "exempt.pdf"), invoicePdf("12345681", ["TotalPayable: CNY25.00"]));
+await fsp.writeFile(path.join(base, "mismatch.pdf"), invoicePdf("12345682", ["Subtotal: CNY100.00", "TaxAmount: CNY5.00", "GrandTotal: CNY106.00"]));
+const invoiceArgs = {
+  mode: "local", workDir: base, outputDir: "invoices",
+  files: ["invoice.pdf", "duplicate.pdf", "trip.pdf", "conflict.pdf", "net-only.pdf", "exempt.pdf", "mismatch.pdf"]
+};
+const invoiceResult = await invoiceTool.execute(invoiceArgs);
+ok(invoiceResult.archived === 6 && invoiceResult.amountCny === 131 && invoiceResult.flagged === 3 && invoiceResult.linkedTrips === 1,
+  "invoice workflow reconciles tax, skips conflicts and subtotal-only documents, and counts a linked trip once");
+const invoiceBook = new ExcelJS.Workbook();
+await invoiceBook.xlsx.readFile(invoiceResult.file);
+const invoiceLedger = invoiceBook.getWorksheet("票据台账");
+ok(invoiceLedger.getCell("G2").value === 106 && invoiceLedger.getCell("O2").value === 100 &&
+  invoiceLedger.getCell("I3").value === invoiceLedger.getCell("J2").value &&
+  invoiceLedger.getCell("J2").value.includes("2026-11-02_发票_12345678_106.00"),
+  "Excel includes numeric amounts, trip linkage and the configured filename fields");
+await invoiceTool.execute(invoiceArgs);
+ok((await fsp.readdir(path.join(base, "invoices"))).filter((file) => file.endsWith(".pdf")).length === 6,
+  "repeated runs reuse identical attachments");
+await fsp.writeFile(path.join(base, "数电发票.pdf"), simplePdf([
+  "电子发票", "发票号码：12345678901234567890", "开票日期：2026年11月2日",
+  "不含税金额：￥100.00", "税额：￥6.00", "价税合计（大写）壹佰零陆圆整（小写）￥106.00"
+]));
+const chineseInvoice = await invoiceTool.execute({ ...invoiceArgs, files: ["数电发票.pdf"], outputDir: "chinese-invoices",
+  nameTemplate: "{number}_{original}" });
+ok(chineseInvoice.amountCny === 106 && chineseInvoice.flagged === 0 &&
+  (await fsp.readdir(path.join(base, "chinese-invoices"))).some((file) => file.startsWith("12345678901234567890_数电发票_")),
+  "Chinese invoice uses the lowercase tax-inclusive total cell and honors filename templates");
+const template = await invoiceTool.execute({ mode: "template", workDir: base, outputDir: "invoices" });
+ok(template.archived === 0 && (await fsp.stat(template.file)).size > 0, "invoice template is generated without mailbox access");
+let badInvoiceDate = false;
+try {
+  await invoiceTool.execute({ mode: "mail", workDir: base, outputDir: "invoices", since: "2026-02-30", before: "2026-03-15", subjects: ["发票"] });
+} catch (error) { badInvoiceDate = error.message.includes("起止日期"); }
+ok(badInvoiceDate, "invoice mailbox query rejects impossible calendar dates before connecting");
+let checkNeedsConfig = false;
+try {
+  await invoiceTool.execute({ mode: "check" });
+} catch (error) { checkNeedsConfig = error.message.includes("IMAP is not configured"); }
+ok(checkNeedsConfig, "invoice connection check requires mailbox configuration");
+const imapClient = inboxLib.createInboxClient(imapOk);
+ok(imapClient.options.auth.user === imapOk.user && imapClient.options.auth.pass === imapOk.pass,
+  "IMAP credentials are passed to ImapFlow as authentication options");
+imapClient.close();
 
 console.log(`\nAll ${passed} checks passed.`);

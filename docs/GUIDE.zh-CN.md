@@ -2,7 +2,7 @@
 
 [返回 README](../README.md) · [English Guide](GUIDE.en.md)
 
-这份指南收录安装选项、邮箱接入、完整配置、22 个工具和常见问题。首次体验只需阅读“安装与验证”。
+这份指南收录安装选项、邮箱接入、完整配置、23 个工具和常见问题。首次体验只需阅读“安装与验证”。
 
 ## 安装与验证
 
@@ -17,13 +17,7 @@
 Postbird 在 `package.json` 里声明了 `dsh.bundle.patch`，因此可以直接用 DSH 的插件命令安装：
 
 ```bash
-dsh plugin --profile web add dsh-postbird
-```
-
-尚未发布 npm 包时，从仓库安装：
-
-```bash
-dsh plugin --profile web add github:Xplore-LAB/postbird
+dsh plugin --profile web add https://github.com/Xplore-LAB/postbird/releases/download/v2.0.0/dsh-postbird-2.0.0.tgz
 ```
 
 DSH 会把包追加到 `dsh.profile.bundles`。重启后用 `dsh --profile web --dump-config` 确认输出含 `# == dsh-postbird` 配置层。
@@ -201,7 +195,7 @@ QQ、163、126 通常使用邮箱后台生成的授权码。Gmail 通常使用�
 用 contract.docx 作为模板，按 clients.csv 批量填充合同。
 ```
 
-## 22 个工具
+## 23 个工具
 
 AI 会自动选择并组合这些工具。表格用于说明能力边界，日常使用无需记忆工具名。
 
@@ -222,6 +216,7 @@ AI 会自动选择并组合这些工具。表格用于说明能力边界，日�
 | `office_archive_search` | 按发件人、主题、日期、附件和分类检索 | 只读本地索引 |
 | `office_archive_export` | 导出原始 `.eml` 和 `index.csv` | 只读重新获取，限制数量 |
 | `office_archive_attach` | 批量收取匹配邮件的附件 | 文件名去重、类型筛选、大小上限 |
+| `office_invoice_collect` | 检查 IMAP 或归档发票与行程单 | 金额定位、编号关联、Excel 模板 |
 | `office_stats_overview` | 统计趋势、联系人与分类构成 | 只读取本地索引 |
 | `office_stats_track` | 构建求职申请台账 | 状态自动向前推进，支持人工修正 |
 | `office_inbox_clean` | 识别高频订阅与退订链接 | 仅给建议，不执行删除或退订 |
@@ -344,4 +339,23 @@ npm install --legacy-peer-deps
 npm test
 ```
 
-测试覆盖 22 个工具的注册与核心行为、文档和附件引用、材料追踪、邮件预览与发送护栏、收件分类、归档、统计、安装器幂等性，以及浏览器 Demo。
+测试覆盖 23 个工具的注册与核心行为、文档和附件引用、材料追踪、邮件预览与发送护栏、收件分类、归档、统计、安装器幂等性，以及浏览器 Demo。
+
+## 发票整理
+
+在 Harness 的 `tool-office` 配置中填写 `imapUser`，让启动 Harness 的进程通过 `DSH_IMAP_PASS` 提供邮箱授权码。也可先让 Postbird 运行 `office_invoice_collect` 的 `check` 模式，检查登录和只读信箱访问。整理票据只需 IMAP。升级旧版时先保留现有 `tool-office` 中的邮箱配置与授权码环境变量，再按[安装说明](../README.md#five-minute-start)更新插件。
+
+| 需求 | 可直接交给 Harness 的说法 |
+| --- | --- |
+| 从邮件整理 | 整理 2026 年 11 月的「发票」和「行程单」邮件，用只读收件，把附件和 Excel 台账放到当前目录下的 `报销/2026-11`。 |
+| 整理本地文件 | 把当前项目里的 `发票.pdf` 和 `行程单.pdf` 归档到 `报销`，并生成 Excel 台账。 |
+| 获取空白模板 | 在 `报销` 目录生成发票汇总 Excel 模板。 |
+| 自定义文件名 | 文件名用 `{date}_{type}_{number}_{amount}`，或换成 `{number}_{original}`。 |
+
+邮件模式直接查询当前配置的邮箱文件夹，按邮件服务器的收信日期筛选，开始日包含、结束日不包含。主题词支持多选，发件人可进一步缩小范围。处理命中邮件正文和附件。正文含链接但缺少票据附件的邮件会列入待复核。
+
+默认文件名示例为 `2026-11-02_发票_12345678_106.00_<指纹>.pdf`。指纹避免重名，同内容重复运行可复用文件。每次整理单独写出一份 Excel。工作簿包括汇总、票据台账、关联文件、来源和复核说明。空白模板可手工录入，在状态列填「已提取」、币种填 CNY 后，数值会进入汇总。
+
+文本 PDF 按同一页、同一行的金额标签取值，优先识别「价税合计（小写）」等明确总额。能定位到独立的不含税金额和税额时，校验两者相加是否等于总额。只有未税金额、币种不明、字段冲突或无法解析的扫描件会列为待复核，OFD 和 XML 原件也会留存并标记待核。汇总口径是票据显示的人民币总额，支付凭证和可报销金额可另行核对。
+
+行程单通过发票号码、订单号或客票号关联。候选不唯一或编号冲突时留待复核。关联后在发票和行程单两行分别记录文件名，同一笔金额只从发票汇总。

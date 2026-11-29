@@ -59,8 +59,12 @@ try {
     smtpUser: "test@example.invalid", smtpPass: "fixture-only", fromAddress: "test@example.invalid", sendIntervalMs: 0
   }));
   await Promise.all(fibers.map((fiber) => fiber.await()));
-  assert.equal(ctx.tools.schemas().filter((tool) => tool.name.startsWith("office_")).length, 22);
+  assert.equal(ctx.tools.schemas().filter((tool) => tool.name.startsWith("office_")).length, 23);
   assert.equal((await ctx.skills.list()).filter((skill) => skill.provider === "postbird").length, 4);
+
+  const invoiceTemplate = await call("office_invoice_collect", { mode: "template", workDir: root, outputDir: "reimbursement" });
+  assert.equal(invoiceTemplate.isError, false, textOf(invoiceTemplate));
+  await fsp.access(invoiceTemplate.value.file);
 
   const attachment = path.join(root, "测试附件.txt");
   await fsp.writeFile(attachment, "attachment fixture");
@@ -121,7 +125,7 @@ try {
   const record = JSON.parse(await fsp.readFile(file, "utf8")); record.createdAt = 0;
   await fsp.writeFile(file, JSON.stringify(record));
   assert.equal((await call("office_mail_send", { previewId: expired.value.previewId, mode: "send", confirm: true })).isError, true);
-  console.log("PASS: real DSH registries: 22 tools, 4 skills; native full preview, confirmation, EML, loopback SMTP, rejection, audit, cancellation, duplicate guard, validation, expiry");
+  console.log("PASS: real DSH registries: 23 tools, 4 skills; native invoice template, full preview, confirmation, EML, loopback SMTP, rejection, audit, cancellation, duplicate guard, validation, expiry");
 } finally {
   for (const fiber of fibers.reverse()) await fiber.dispose();
   for (const socket of sockets) socket.destroy();

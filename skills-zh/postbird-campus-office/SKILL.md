@@ -18,7 +18,7 @@ metadata:
 
 # Postbird 信鸽 · 总路由（DeepSeek Harness 适配版）
 
-Postbird 是一套**确定性的本地办公工具**（22 个 `office_*` 工具），把散落在邮件正文、长线程和附件里的要求，变成可执行、可回复、可统计、可交付的成果。
+Postbird 是一套**确定性的本地办公工具**（23 个 `office_*` 工具），把散落在邮件正文、长线程和附件里的要求，变成可执行、可回复、可统计、可交付的成果。
 
 本技能是**路由层**：它不自己干活，只决定该调哪几个子技能。
 
@@ -66,16 +66,20 @@ DSH 自带 `office` / `office-docx` / `office-xlsx` / `office-pptx` / `office-re
 - `office_action_radar` / `office_daily_brief` 这类聚合工具，**先用小 `limit` 探路**（例如 10），不够再放大；不要一上来就拉全量。
 - 单线程问题优先 `office_thread_summary`，只有摘要答不上来时才取全文。
 - 附件问答优先 `office_attachment_ask`（行级引用），不要整份读入。
-- 一次只调**解决问题所需**的最小工具集合，别把 22 个工具都跑一遍。
+- 一次只调**解决问题所需**的最小工具集合，别把 23 个工具都跑一遍。
 - 拿到结论后**先复述要点再收尾**，不要把整段工具原始 JSON 回吐给用户。
 
-## 工具速查（22 个）
+## 发票与行程单
+
+用户要求整理票据时，使用 `office_invoice_collect`。需要验证邮箱时先用 `check`。从邮箱处理使用 `mail`，给出起止日期（结束日不含）、主题词或发件人和目标目录；要把独立邮件中的行程单也纳入时，主题词可同时包含「发票」「行程单」。本地票据用 `local`，空白台账用 `template`。向用户报告工作簿路径、已提取总额、关联数和待复核数。票据总额与实际报销金额须按凭证核对。
+
+## 工具速查（23 个）
 
 | 能力组 | 工具 |
 | --- | --- |
 | 收件与行动 | `office_inbox_fetch`、`office_inbox_triage`、`office_daily_brief`、`office_action_radar`、`office_thread_summary`、`office_action_extract` |
 | 回复与发送 | `office_context_reply`、`office_reply_draft`、`office_mail_preview`、`office_mail_send` |
-| 材料与附件 | `office_collection_track`、`office_attachment_ask`、`office_archive_search`、`office_archive_export`、`office_archive_attach` |
+| 材料与附件 | `office_collection_track`、`office_attachment_ask`、`office_archive_search`、`office_archive_export`、`office_archive_attach`、`office_invoice_collect` |
 | 洞察与整理 | `office_stats_overview`、`office_stats_track`、`office_inbox_clean` |
 | Office 交付 | `office_sheet`、`office_docgen`、`office_pptx`、`office_template` |
 
