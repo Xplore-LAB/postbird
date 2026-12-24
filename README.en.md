@@ -22,6 +22,8 @@
 
 </div>
 
+On Windows, you can use a Postbird Excel or CSV export with the [Classic Outlook batch mailer](tools/outlook-batch/README.md). Add a Word or HTML template, images and attachments, review each message, and test delivery before sending the batch. Save batch folders outside the repository.
+
 ---
 
 ## ⚡ Understand Postbird in One Minute
