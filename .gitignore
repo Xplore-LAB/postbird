@@ -2,3 +2,5 @@ node_modules/
 *.eml
 .DS_Store
 postbird-demo-*/
+
+__pycache__/

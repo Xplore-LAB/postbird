@@ -24,6 +24,8 @@
 
 </div>
 
+Windows 用户可以把 Postbird 导出的 Excel 或 CSV 名单交给 [经典版 Outlook 批量邮件工具](tools/outlook-batch/使用说明.txt)，配上 Word 正文、图片和附件，逐封预览、试发，再从自己选择的 Outlook 账号发送。请将批次目录保存在仓库之外。
+
 ---
 
 ## ⚡ 一分钟看懂 Postbird
